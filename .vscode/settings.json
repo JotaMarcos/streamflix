@@ -1,0 +1,12 @@
+{
+  // Terminal integrado: Git Bash no Windows (os comandos da apostila são todos em bash).
+  "terminal.integrated.defaultProfile.windows": "Git Bash",
+  // Tarefas (Terminal > Run Task) também executam no Git Bash.
+  "terminal.integrated.automationProfile.windows": { "path": "C:\\Program Files\\Git\\bin\\bash.exe" },
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.import.gradle.wrapper.enabled": true,
+  "java.compile.nullAnalysis.mode": "automatic",
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "editor.rulers": [120]
+}

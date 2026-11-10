@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "StreamFlix: build completo", "type": "shell", "command": "./gradlew build", "group": { "kind": "build", "isDefault": true }, "problemMatcher": [] },
+    { "label": "StreamFlix: testes", "type": "shell", "command": "./gradlew test", "group": "test", "problemMatcher": [] },
+    { "label": "StreamFlix: verificar ambiente", "type": "shell", "command": "bash scripts/verificar-ambiente.sh", "problemMatcher": [] },
+    { "label": "StreamFlix: subir serviços", "type": "shell", "command": "bash scripts/subir-servicos.sh", "problemMatcher": [] },
+    { "label": "StreamFlix: parar serviços", "type": "shell", "command": "bash scripts/parar-servicos.sh", "problemMatcher": [] }
+  ]
+}

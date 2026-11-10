@@ -1,0 +1,9 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "type": "java", "name": "ratings-grpc", "request": "launch", "mainClass": "dev.streamflix.ratings.RatingsApplication", "projectName": "ratings-grpc" },
+    { "type": "java", "name": "catalog-dgs", "request": "launch", "mainClass": "dev.streamflix.catalog.CatalogApplication", "projectName": "catalog-dgs" },
+    { "type": "java", "name": "reviews-dgs", "request": "launch", "mainClass": "dev.streamflix.reviews.ReviewsApplication", "projectName": "reviews-dgs" },
+    { "type": "java", "name": "catalog-dgs (perfil dev)", "request": "launch", "mainClass": "dev.streamflix.catalog.CatalogApplication", "projectName": "catalog-dgs", "args": "--spring.profiles.active=dev" }
+  ]
+}
