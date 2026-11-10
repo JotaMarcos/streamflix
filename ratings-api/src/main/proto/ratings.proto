@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package streamflix.ratings.v1;
+
+option java_multiple_files = true;
+option java_package = "dev.streamflix.ratings.grpc";
+
+// Serviço interno: consultado por outros microsserviços, nunca pelo cliente final.
+service RatingService {
+  rpc GetRating (GetRatingRequest) returns (RatingReply);
+}
+
+message GetRatingRequest {
+  string show_id = 1;
+}
+
+message RatingReply {
+  string show_id = 1;
+  double average = 2;
+  int32 votes = 3;
+}
