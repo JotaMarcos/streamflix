@@ -1,0 +1,15 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.5", import: ["@key"])
+
+type Query {
+  "Lista o catálogo, com filtro opcional por gênero."
+  shows(genre: String): [Show!]!
+  show(id: ID!): Show
+}
+
+"Entidade federada: este subgrafo é o dono dos dados básicos do título."
+type Show @key(fields: "id") {
+  id: ID!
+  title: String!
+  genre: String!
+  releaseYear: Int!
+}
