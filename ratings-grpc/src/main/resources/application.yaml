@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: ratings-grpc
+  grpc:
+    server:
+      port: 9090
+server:
+  port: 8083

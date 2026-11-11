@@ -21,4 +21,5 @@ rootProject.name = "streamflix"
 
 include(
     "ratings-api",
+    "ratings-grpc",
 )
