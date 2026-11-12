@@ -1,0 +1,12 @@
+# Configuração do Rover: compõe os subgrafos DGS em um único supergrafo.
+# Uso: rover supergraph compose --config supergraph.yaml --output supergraph.graphql
+federation_version: =2.14.5
+subgraphs:
+  catalog:
+    routing_url: http://localhost:8081/graphql
+    schema:
+      file: ../catalog-dgs/src/main/resources/schema/catalog.graphqls
+  reviews:
+    routing_url: http://localhost:8082/graphql
+    schema:
+      file: ../reviews-dgs/src/main/resources/schema/reviews.graphqls
