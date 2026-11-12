@@ -23,4 +23,5 @@ include(
     "ratings-api",
     "ratings-grpc",
     "catalog-dgs",
+    "reviews-dgs",
 )

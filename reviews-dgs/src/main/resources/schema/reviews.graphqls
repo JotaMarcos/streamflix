@@ -1,0 +1,26 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.5", import: ["@key"])
+
+type Query {
+  "Resenhas mais recentes da plataforma."
+  latestReviews(limit: Int = 5): [Review!]!
+}
+
+"O mesmo Show do catálogo, ampliado com dados que este subgrafo possui."
+type Show @key(fields: "id") {
+  id: ID!
+  reviews: [Review!]!
+  "Obtido do serviço interno de notas via gRPC. Nulo se o serviço estiver indisponível."
+  rating: Rating
+}
+
+type Review {
+  showId: ID!
+  author: String!
+  stars: Int!
+  comment: String
+}
+
+type Rating {
+  average: Float!
+  votes: Int!
+}

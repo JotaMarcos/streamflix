@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: reviews-dgs
+  grpc:
+    client:
+      channel:
+        ratings:
+          target: static://localhost:9090
+server:
+  port: 8082
+dgs:
+  graphql:
+    # Cada data fetcher não trivial roda em uma virtual thread própria:
+    # o campo "rating" de vários títulos é resolvido em paralelo.
+    virtualthreads:
+      enabled: true
