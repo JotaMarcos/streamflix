@@ -1,0 +1,7 @@
+# Perfil de desenvolvimento: religa ferramentas de exploração. Nunca usar em produção.
+dgs:
+  graphql:
+    graphiql:
+      enabled: true
+    introspection:
+      enabled: true

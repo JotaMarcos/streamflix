@@ -1,0 +1,6 @@
+# Perfil de desenvolvimento: reflexão gRPC para uso com grpcurl. Nunca usar em produção.
+spring:
+  grpc:
+    server:
+      reflection:
+        enabled: true

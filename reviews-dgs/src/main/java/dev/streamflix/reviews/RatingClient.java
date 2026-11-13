@@ -39,7 +39,7 @@ public class RatingClient {
                 return Optional.of(new Rating(reply.getAverage(), reply.getVotes()));
             } catch (StatusRuntimeException e) {
                 Status.Code code = e.getStatus().getCode();
-                if (code == Status.Code.NOT_FOUND) {
+                if (code == Status.Code.NOT_FOUND || code == Status.Code.INVALID_ARGUMENT) {
                     return Optional.empty();
                 }
                 boolean transientFailure = code == Status.Code.UNAVAILABLE || code == Status.Code.DEADLINE_EXCEEDED;

@@ -8,6 +8,9 @@ spring:
           target: static://localhost:9090
 server:
   port: 8082
+management:
+  server:
+    port: 18082
 dgs:
   graphql:
     # Cada data fetcher não trivial roda em uma virtual thread própria:

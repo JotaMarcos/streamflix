@@ -8,6 +8,8 @@ import com.netflix.graphql.dgs.DgsEntityFetcher;
 import com.netflix.graphql.dgs.DgsQuery;
 import com.netflix.graphql.dgs.InputArgument;
 
+import dev.streamflix.platform.validation.InputRules;
+
 @DgsComponent
 public class ShowDataFetcher {
 
@@ -19,17 +21,18 @@ public class ShowDataFetcher {
 
     @DgsQuery
     public List<Show> shows(@InputArgument String genre) {
-        return repository.findAll(genre);
+        return repository.findAll(InputRules.optionalText("genre", genre, 40));
     }
 
     @DgsQuery
     public Show show(@InputArgument String id) {
-        return repository.findById(id).orElse(null);
+        return repository.findById(InputRules.requireShowId("id", id)).orElse(null);
     }
 
     /** Chamado pelo gateway quando outro subgrafo precisa completar um Show. */
     @DgsEntityFetcher(name = "Show")
     public Show resolveShow(Map<String, Object> representation) {
-        return repository.findById((String) representation.get("id")).orElse(null);
+        String id = representation.get("id") instanceof String s ? s : null;
+        return repository.findById(InputRules.requireShowId("id", id)).orElse(null);
     }
 }

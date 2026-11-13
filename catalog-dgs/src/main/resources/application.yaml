@@ -3,6 +3,9 @@ spring:
     name: catalog-dgs
 server:
   port: 8081
+management:
+  server:
+    port: 18081 # atuador separado e restrito a 127.0.0.1 pela plataforma
 streamflix:
   platform:
     team: catalog

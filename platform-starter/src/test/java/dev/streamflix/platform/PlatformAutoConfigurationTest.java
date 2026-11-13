@@ -22,6 +22,8 @@ class PlatformAutoConfigurationTest {
             assertThat(context).hasSingleBean(RequestIdFilter.class);
             assertThat(context).hasBean("platformCommonTags");
             assertThat(context.getBean(PlatformProperties.class).team()).isEqualTo("catalog");
+            assertThat(context).hasSingleBean(graphql.analysis.MaxQueryDepthInstrumentation.class);
+            assertThat(context).hasSingleBean(graphql.analysis.MaxQueryComplexityInstrumentation.class);
         });
     }
 
@@ -43,8 +45,13 @@ class PlatformAutoConfigurationTest {
     }
 
     @Test
-    void defaultsEnableVirtualThreads() {
+    void defaultsAreSecureByDefault() {
         assertThat(PlatformDefaultsPostProcessor.DEFAULTS)
-                .containsEntry("spring.threads.virtual.enabled", "true");
+                .containsEntry("spring.threads.virtual.enabled", "true")
+                .containsEntry("management.server.address", "127.0.0.1")
+                .containsEntry("server.error.include-stacktrace", "never")
+                .containsEntry("dgs.graphql.graphiql.enabled", "false")
+                .containsEntry("dgs.graphql.introspection.enabled", "false")
+                .containsEntry("spring.grpc.server.reflection.enabled", "false");
     }
 }

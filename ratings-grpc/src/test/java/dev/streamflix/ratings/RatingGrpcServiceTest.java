@@ -15,6 +15,8 @@ import io.grpc.inprocess.InProcessServerBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Teste de contrato em processo: exercita o protocolo gRPC real sem abrir portas. */
 class RatingGrpcServiceTest {
@@ -47,10 +49,19 @@ class RatingGrpcServiceTest {
 
     @Test
     void returnsNotFoundForUnknownShow() {
-        assertThatThrownBy(() -> stub.getRating(GetRatingRequest.newBuilder().setShowId("x").build()))
+        // "s999" é válido no formato, mas não existe: erro de negócio, não de entrada.
+        assertThatThrownBy(() -> stub.getRating(GetRatingRequest.newBuilder().setShowId("s999").build()))
                 .isInstanceOf(StatusRuntimeException.class)
                 .extracting(e -> ((StatusRuntimeException) e).getStatus().getCode())
                 .isEqualTo(Status.Code.NOT_FOUND);
     }
 
+    @ParameterizedTest(name = "show_id inválido [{0}]")
+    @ValueSource(strings = {"", "x", "s1;DROP", "s12345678"})
+    void rejectsMalformedIdsAsInvalidArgument(String id) {
+        assertThatThrownBy(() -> stub.getRating(GetRatingRequest.newBuilder().setShowId(id).build()))
+                .isInstanceOf(StatusRuntimeException.class)
+                .extracting(e -> ((StatusRuntimeException) e).getStatus().getCode())
+                .isEqualTo(Status.Code.INVALID_ARGUMENT);
+    }
 }

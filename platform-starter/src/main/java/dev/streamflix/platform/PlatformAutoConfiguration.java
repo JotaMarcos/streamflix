@@ -11,6 +11,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+
+import dev.streamflix.platform.graphql.GraphQlGuardrailsConfiguration;
 
 /**
  * Autoconfiguração da plataforma StreamFlix: observabilidade e segurança
@@ -18,6 +21,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @AutoConfiguration
 @EnableConfigurationProperties(PlatformProperties.class)
+@Import(GraphQlGuardrailsConfiguration.class)
 public class PlatformAutoConfiguration {
 
     @Bean
