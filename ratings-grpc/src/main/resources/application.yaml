@@ -6,3 +6,6 @@ spring:
       port: 9090
 server:
   port: 8083
+streamflix:
+  platform:
+    team: ratings

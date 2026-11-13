@@ -20,6 +20,7 @@ plugins {
 rootProject.name = "streamflix"
 
 include(
+    "platform-starter",
     "ratings-api",
     "ratings-grpc",
     "catalog-dgs",

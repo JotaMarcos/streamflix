@@ -3,3 +3,6 @@ spring:
     name: catalog-dgs
 server:
   port: 8081
+streamflix:
+  platform:
+    team: catalog

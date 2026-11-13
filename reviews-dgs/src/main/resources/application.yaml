@@ -14,3 +14,6 @@ dgs:
     # o campo "rating" de vários títulos é resolvido em paralelo.
     virtualthreads:
       enabled: true
+streamflix:
+  platform:
+    team: reviews
