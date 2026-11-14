@@ -30,6 +30,33 @@ subprojects {
 
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
+        finalizedBy("jacocoTestReport")
     }
 
+    // Cobertura mínima como portão de qualidade: medida necessária, não suficiente.
+    apply(plugin = "jacoco")
+    extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.14" }
+
+    val coverageExclusions = listOf("**/*Application.class", "**/grpc/**", "dev/streamflix/runtime/**")
+
+    tasks.withType<JacocoReport>().configureEach {
+        reports { xml.required.set(true); html.required.set(true) }
+        classDirectories.setFrom(files(classDirectories.files.map { fileTree(it) { exclude(coverageExclusions) } }))
+    }
+
+    tasks.withType<JacocoCoverageVerification>().configureEach {
+        classDirectories.setFrom(files(classDirectories.files.map { fileTree(it) { exclude(coverageExclusions) } }))
+        violationRules {
+            rule {
+                limit {
+                    counter = "LINE"
+                    minimum = if (project.name == "platform-starter") "0.85".toBigDecimal() else "0.70".toBigDecimal()
+                }
+            }
+        }
+    }
+
+    if (project.name != "runtime-lab" && project.name != "ratings-api") {
+        tasks.named("check") { dependsOn("jacocoTestCoverageVerification") }
+    }
 }

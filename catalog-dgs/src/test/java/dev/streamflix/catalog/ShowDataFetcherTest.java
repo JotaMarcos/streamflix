@@ -47,6 +47,15 @@ class ShowDataFetcherTest {
         assertThat(title).isEqualTo("Latência Zero");
     }
 
+    @Test
+    void findsShowByIdAndReturnsNullForUnknownId() {
+        String title = executor.executeAndExtractJsonPath("{ show(id: \"s4\") { title } }", "data.show.title");
+        assertThat(title).isEqualTo("Threads Virtuais");
+        ExecutionResult missing = executor.execute("{ show(id: \"s404\") { title } }");
+        assertThat(missing.getErrors()).isEmpty();
+        assertThat(missing.<Map<String, Object>>getData().get("show")).isNull();
+    }
+
     @ParameterizedTest(name = "id malicioso ou malformado [{0}]")
     @ValueSource(strings = {"1", "s1' OR '1'='1", "../../etc/passwd", "s12345678"})
     void rejectsInvalidIdWithSafeBadRequest(String id) {
