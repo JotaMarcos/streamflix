@@ -25,4 +25,5 @@ include(
     "ratings-grpc",
     "catalog-dgs",
     "reviews-dgs",
+    "runtime-lab",
 )
