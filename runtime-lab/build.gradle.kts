@@ -15,3 +15,4 @@ fun lab(name: String, mainClass: String, vararg jvm: String) = tasks.register<Ja
 
 lab("gcG1", "dev.streamflix.runtime.GcPauseLab", "-XX:+UseG1GC", "-Xms1g", "-Xmx1g")
 lab("gcZgc", "dev.streamflix.runtime.GcPauseLab", "-XX:+UseZGC", "-Xms1g", "-Xmx1g")
+lab("pinning", "dev.streamflix.runtime.PinningLab", "-Djdk.virtualThreadScheduler.parallelism=4")
