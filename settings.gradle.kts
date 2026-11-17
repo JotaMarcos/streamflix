@@ -25,5 +25,6 @@ include(
     "ratings-grpc",
     "catalog-dgs",
     "reviews-dgs",
+    "startup-advisor",
     "runtime-lab",
 )

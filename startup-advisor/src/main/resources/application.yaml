@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: startup-advisor
+  main:
+    web-application-type: none
+  threads:
+    virtual:
+      enabled: true
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: llama3.2
+        options:
+          temperature: 0.2 # respostas mais estáveis para análise técnica
+          num-predict: 450 # teto de tokens por resposta: custo e tempo previsíveis
+advisor:
+  target: http://localhost:18081 # atuador do catalog-dgs
+  allowed-hosts: [localhost, 127.0.0.1]
+  source-roots: [catalog-dgs/src/main/java, reviews-dgs/src/main/java]
+  top-beans: 3
+  max-source-chars: 6000
+  report: build/startup-report.md
