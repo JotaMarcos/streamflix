@@ -1,10 +1,92 @@
 # StreamFlix
 
-Projeto evolutivo da apostila *Java em Escala: lições da Netflix*.
-Cada passo da apostila corresponde a uma tag Git: `git tag -l` lista todas e
-`git checkout <tag>` posiciona o projeto exatamente no ponto do texto.
+Projeto de laboratório que reproduz, em escala didática, as práticas apresentadas na palestra
+"How Netflix Uses Java: 2026 Edition" (Paul Bakker, JavaOne 2026).
+Autor: João Marcos Aires Duarte.
+
+## Passo a passo por tags
+
+Cada passo da apostila e da apresentação corresponde a uma tag. Para acompanhar desde o início:
 
 ```bash
-bash scripts/verificar-ambiente.sh
-./gradlew build
+git tag -l                    # lista os passos
+git checkout u1-p3-catalogo   # posiciona o projeto no Passo 1.3
+./gradlew build               # cada tag compila e passa nos testes
+git checkout main             # volta à versão final
 ```
+
+| Nível | Passo | Tag | Entrega |
+|---|---|---|---|
+| Intermediário | 0 | `u0-ambiente` | Gradle 9, catálogo de versões, VS Code com Git Bash |
+| Básico | 1.1 | `u1-p1-contrato` | Contrato Protobuf |
+| Básico | 1.2 | `u1-p2-grpc` | Servidor gRPC de avaliações |
+| Intermediário | 1.3 | `u1-p3-catalogo` | Subgrafo DGS do catálogo |
+| Intermediário | 1.4 | `u1-p4-resenhas` | Subgrafo de resenhas com cliente gRPC resiliente |
+| Avançado | 1.5 | `u1-p5-gateway` | Supergrafo federado |
+| Básico | 2.1 | `u2-p1-starter` | Starter da plataforma |
+| Intermediário | 2.2 | `u2-p2-auditoria` | Correção dos defeitos DEF-01 a DEF-08 |
+| Avançado | 2.3 | `u2-p3-ci` | Portão de cobertura e CI |
+| Básico | 3.1 | `u3-p1-gc` | Laboratório G1 x ZGC |
+| Intermediário | 3.2 | `u3-p2-pinning` | Laboratório de pinning |
+| Avançado | 3.3 | `u3-p3-contexto` | Perda de contexto e ScopedValue; cache AOT |
+| Intermediário | 4.1 | `u4-p1-legado` | Serviço legado Spring Boot 3.5 |
+| Avançado | 4.2 | `u4-p2-gabarito` | Diff do OpenRewrite e revisão humana |
+| Intermediário | 5.1 | `u5-p1-alvo` | Bean lento como alvo |
+| Avançado | 5.2 | `u5-p2-advisor` | Fluxo agêntico com Spring AI |
+| Avançado | 5.3 | `u5-p3-solucao` | Correção revisada |
+| Final | | `v1.0.0` | Projeto completo |
+
+## Arquitetura
+
+```
+cliente ──GraphQL──> gateway federado (Apollo Router :4000)
+                        ├──> catalog-dgs  :8081  (Show: título, gênero, ano)
+                        └──> reviews-dgs  :8082  (Show: resenhas e nota)
+                                   └──gRPC──> ratings-grpc :9090
+```
+
+| Módulo | Papel |
+|---|---|
+| `platform-starter` | Starter corporativo: segurança, observabilidade, validação e limites de GraphQL |
+| `ratings-api` | Contrato `.proto` compartilhado |
+| `ratings-grpc` | Serviço interno gRPC |
+| `catalog-dgs`, `reviews-dgs` | Subgrafos GraphQL federados (DGS) |
+| `startup-advisor` | Fluxo agêntico com Spring AI e Ollama |
+| `runtime-lab` | Experimentos de ZGC, virtual threads e concorrência estruturada |
+| `labs/legacy-sb3` | Serviço em Spring Boot 3.5 para o laboratório de migração |
+| `gateway` | Composição do supergrafo e configuração do Router |
+
+## Requisitos
+
+JDK 25 (o Gradle baixa automaticamente se faltar), Git, 8 GB de RAM.
+Opcionais: Docker, Rover e Apollo Router, Ollama.
+
+## Como executar
+
+```bash
+./gradlew build                        # compila, testa e verifica cobertura
+./gradlew :ratings-grpc:bootRun        # terminal 1
+./gradlew :catalog-dgs:bootRun         # terminal 2
+./gradlew :reviews-dgs:bootRun         # terminal 3
+cd gateway && rover supergraph compose --config supergraph.yaml --output supergraph.graphql
+router --config router.yaml --supergraph supergraph.graphql   # terminal 4
+```
+
+Todos os comandos são bash: no Windows, execute-os no **Git Bash** (terminal padrão do VS Code
+pelo `.vscode/settings.json` deste projeto); no Linux, em qualquer terminal bash.
+Atalhos: `bash scripts/subir-servicos.sh` sobe os três serviços; `bash scripts/parar-servicos.sh` encerra.
+Para GraphiQL e introspecção, ative o perfil de desenvolvimento: `--args='--spring.profiles.active=dev'`.
+
+## Decisões
+
+| Decisão | Motivo |
+|---|---|
+| Spring Boot 4.1.3, e não 4.2.0 | O DGS 12.1.1 é compilado contra o Boot 4.1; no 4.2 há conflito de versão do graphql-java |
+| Spring AI 2.0.3 | Linha compatível com o Boot 4.1 |
+| Segurança por padrão | GraphiQL, introspecção e reflexão gRPC desligados; atuador só em 127.0.0.1 |
+| Validação por lista de permissão | Entradas aceitas apenas no formato conhecido (`InputRules`) |
+
+## Limitações
+
+- O transporte gRPC e HTTP está sem TLS para fins de laboratório; em produção use TLS ou mTLS.
+- O `startup-advisor` produz recomendações de um LLM: revise como código de terceiros.
