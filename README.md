@@ -63,19 +63,64 @@ Opcionais: Docker, Rover e Apollo Router, Ollama.
 
 ## Como executar
 
+### Compilar e testar
+
 ```bash
-./gradlew build                        # compila, testa e verifica cobertura
-./gradlew :ratings-grpc:bootRun        # terminal 1
-./gradlew :catalog-dgs:bootRun         # terminal 2
-./gradlew :reviews-dgs:bootRun         # terminal 3
-cd gateway && rover supergraph compose --config supergraph.yaml --output supergraph.graphql
-router --config router.yaml --supergraph supergraph.graphql   # terminal 4
+./gradlew build                        # compila, testa e verifica cobertura JaCoCo
 ```
 
-Todos os comandos são bash: no Windows, execute-os no **Git Bash** (terminal padrão do VS Code
+### Backend com desenvolvimento (GraphiQL + Introspecção)
+
+**Opção 1: Iniciar tudo em background**
+```bash
+bash scripts/subir-servicos.sh         # empacota e inicia 3 serviços (sem GraphiQL)
+bash scripts/parar-servicos.sh         # encerra os serviços
+```
+
+**Opção 2: Iniciar em terminais separados com perfil dev**
+```bash
+# Terminal 1
+./gradlew :ratings-grpc:bootRun
+
+# Terminal 2
+./gradlew :catalog-dgs:bootRun --args='--spring.profiles.active=dev'
+
+# Terminal 3
+./gradlew :reviews-dgs:bootRun --args='--spring.profiles.active=dev'
+```
+
+Com o perfil `dev`, acesse GraphiQL em:
+- http://localhost:8081/graphiql (catalog-dgs)
+- http://localhost:8082/graphiql (reviews-dgs)
+
+### Gateway federado (opcional)
+
+Requer Rover e Apollo Router instalados:
+```bash
+cd gateway
+rover supergraph compose --config supergraph.yaml --output supergraph.graphql
+router --config router.yaml --supergraph supergraph.graphql   # :4000
+```
+
+Ou use `rover dev` para composição local automática:
+```bash
+rover dev --config supergraph.yaml
+```
+
+### Startup Advisor (análise de performance com IA)
+
+Requer Ollama com `llama3.2`:
+```bash
+ollama pull llama3.2 && ollama serve    # Terminal separado
+./gradlew :startup-advisor:bootRun     # Lê atuador em localhost:18081
+```
+
+Relatório salvo em `build/startup-report.md`.
+
+---
+
+**Nota:** Todos os comandos são bash. No Windows, execute-os no **Git Bash** (terminal padrão do VS Code
 pelo `.vscode/settings.json` deste projeto); no Linux, em qualquer terminal bash.
-Atalhos: `bash scripts/subir-servicos.sh` sobe os três serviços; `bash scripts/parar-servicos.sh` encerra.
-Para GraphiQL e introspecção, ative o perfil de desenvolvimento: `--args='--spring.profiles.active=dev'`.
 
 ## Decisões
 
@@ -90,4 +135,3 @@ Para GraphiQL e introspecção, ative o perfil de desenvolvimento: `--args='--sp
 
 - O transporte gRPC e HTTP está sem TLS para fins de laboratório; em produção use TLS ou mTLS.
 - O `startup-advisor` produz recomendações de um LLM: revise como código de terceiros.
-# streamflix

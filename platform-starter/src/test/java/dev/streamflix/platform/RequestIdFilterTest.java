@@ -39,7 +39,7 @@ class RequestIdFilterTest {
         var response = new MockHttpServletResponse();
 
         new RequestIdFilter().doFilter(request, response, new MockFilterChain());
-        new SecurityHeadersFilter().doFilter(request, response, new MockFilterChain());
+        new SecurityHeadersFilter(null).doFilter(request, response, new MockFilterChain());
 
         assertThat(response.getHeader(RequestIdFilter.HEADER)).isEqualTo("client-0001");
         assertThat(response.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");

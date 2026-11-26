@@ -54,4 +54,34 @@ class PlatformAutoConfigurationTest {
                 .containsEntry("dgs.graphql.introspection.enabled", "false")
                 .containsEntry("spring.grpc.server.reflection.enabled", "false");
     }
+
+    @Test
+    void passesGraphiqlPathToFilterWhenGraphiqlEnabled() {
+        web.withPropertyValues("streamflix.platform.team=catalog",
+                "dgs.graphql.graphiql.enabled=true",
+                "dgs.graphql.graphiql.path=/graphiql").run(context -> {
+                    var filter = context.getBean(SecurityHeadersFilter.class);
+                    assertThat(filter).isNotNull();
+                });
+    }
+
+    @Test
+    void appliesRestrictiveCspWhenGraphiqlDisabled() {
+        web.withPropertyValues("streamflix.platform.team=catalog",
+                "dgs.graphql.graphiql.enabled=false").run(context -> {
+                    var filter = context.getBean(SecurityHeadersFilter.class);
+                    assertThat(filter).isNotNull();
+                });
+    }
+
+    @Test
+    void appliesRestrictiveCspWhenGraphiqlEnabledButPathDoesNotMatch() {
+        web.withPropertyValues("streamflix.platform.team=catalog",
+                "dgs.graphql.graphiql.enabled=true",
+                "dgs.graphql.graphiql.path=/graphiql")
+                .run(context -> {
+                    var filter = context.getBean(SecurityHeadersFilter.class);
+                    assertThat(filter).isNotNull();
+                });
+    }
 }

@@ -48,8 +48,9 @@ public class PlatformAutoConfiguration {
         @ConditionalOnMissingBean
         @ConditionalOnProperty(prefix = "streamflix.platform", name = "security-headers",
                 havingValue = "true", matchIfMissing = true)
-        SecurityHeadersFilter securityHeadersFilter() {
-            return new SecurityHeadersFilter();
+        SecurityHeadersFilter securityHeadersFilter(@Value("${dgs.graphql.graphiql.enabled:false}") boolean graphiqlEnabled,
+                @Value("${dgs.graphql.graphiql.path:/graphiql}") String graphiqlPath) {
+            return graphiqlEnabled ? new SecurityHeadersFilter(graphiqlPath) : new SecurityHeadersFilter();
         }
     }
 }
