@@ -1,0 +1,26 @@
+server:
+  port: 8083
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: web-dashboard
+  graphql:
+    graphiql:
+      enabled: false
+
+management:
+  server:
+    port: 18083
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+      base-path: /actuator
+
+streamflix:
+  platform:
+    team: web-dashboard
+  catalog-dgs-url: http://localhost:8081
+  reviews-dgs-url: http://localhost:8082
