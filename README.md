@@ -90,3 +90,4 @@ Para GraphiQL e introspecção, ative o perfil de desenvolvimento: `--args='--sp
 
 - O transporte gRPC e HTTP está sem TLS para fins de laboratório; em produção use TLS ou mTLS.
 - O `startup-advisor` produz recomendações de um LLM: revise como código de terceiros.
+# streamflix
