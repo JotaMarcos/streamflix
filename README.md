@@ -136,6 +136,10 @@ Problemas comuns:
   mostra o PID e `taskkill //F //PID <pid>` o encerra.
 - **"O backend do dashboard (porta 8083) não respondeu"**: o `bootRun` não está rodando ou ainda está subindo.
 - **"formato antigo"**: o frontend foi atualizado e o backend não; reinicie o `bootRun`.
+- **O VS Code acusa "'imports' is only valid on a component that is standalone"**: o Angular Language Service ainda
+  usa a versão do Angular de antes de uma troca de tag (a `v1.1.0` usa Angular 18; a `v1.2.0`, Angular 22) ou de um
+  `npm ci`. Rode "Angular: Restart Angular Language Server" (Ctrl+Shift+P) ou recarregue a janela. Quem decide se há
+  erro é o build (`./gradlew build`).
 - **O dashboard não abre de outra máquina**: ele escuta só em `127.0.0.1` porque não tem autenticação. Para mostrar
   na rede da sala, suba com `SERVER_ADDRESS=0.0.0.0 ./gradlew :web-dashboard:bootRun`; qualquer um na rede poderá usá-lo.
 

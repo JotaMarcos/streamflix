@@ -4,6 +4,7 @@
     "vmware.vscode-boot-dev-pack",
     "graphql.vscode-graphql-syntax",
     "zxh404.vscode-proto3",
-    "redhat.vscode-yaml"
+    "redhat.vscode-yaml",
+    "angular.ng-template"
   ]
 }
