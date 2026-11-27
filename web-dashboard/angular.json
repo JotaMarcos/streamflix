@@ -11,20 +11,21 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
+          "builder": "@angular/build:application",
           "options": {
-            "outputPath": "build/angular",
+            "outputPath": {
+              "base": "build/angular",
+              "browser": ""
+            },
             "index": "src/main/angular/src/index.html",
-            "main": "src/main/angular/src/main.ts",
-            "polyfills": ["zone.js"],
+            "browser": "src/main/angular/src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "assets": ["src/main/angular/src/favicon.ico", "src/main/angular/src/assets"],
-            "styles": ["src/main/angular/src/styles.css"],
-            "scripts": []
+            "assets": ["src/main/angular/src/favicon.ico"],
+            "styles": ["src/main/angular/src/styles.css"]
           },
           "configurations": {
             "production": {
-              "budgets": [{"type": "initial", "maximumWarning": "500kb", "maximumError": "1mb"}],
+              "budgets": [{"type": "initial", "maximumWarning": "350kb", "maximumError": "500kb"}],
               "outputHashing": "all",
               "optimization": {
                 "scripts": true,
@@ -33,9 +34,7 @@
               }
             },
             "development": {
-              "buildOptimizer": false,
               "optimization": false,
-              "vendorChunk": true,
               "extractLicenses": false,
               "sourceMap": true
             }
@@ -43,7 +42,7 @@
           "defaultConfiguration": "production"
         },
         "serve": {
-          "builder": "@angular-devkit/build-angular:dev-server",
+          "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {"buildTarget": "web-dashboard:build:production"},
             "development": {
@@ -52,22 +51,37 @@
             }
           },
           "defaultConfiguration": "development"
-        },
-        "test": {
-          "builder": "@angular-devkit/build-angular:karma",
-          "options": {
-            "polyfills": ["zone.js", "zone.js/testing"],
-            "tsConfig": "tsconfig.spec.json",
-            "inlineStyleLanguage": "css",
-            "assets": ["src/main/angular/src/favicon.ico", "src/main/angular/src/assets"],
-            "styles": ["src/main/angular/src/styles.css"],
-            "scripts": []
-          }
         }
       }
     }
   },
   "cli": {
     "analytics": false
+  },
+  "schematics": {
+    "@schematics/angular:component": {
+      "type": "component"
+    },
+    "@schematics/angular:directive": {
+      "type": "directive"
+    },
+    "@schematics/angular:service": {
+      "type": "service"
+    },
+    "@schematics/angular:guard": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:interceptor": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:module": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:pipe": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:resolver": {
+      "typeSeparator": "."
+    }
   }
 }

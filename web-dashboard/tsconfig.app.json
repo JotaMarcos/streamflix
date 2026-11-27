@@ -5,5 +5,15 @@
     "types": []
   },
   "files": ["src/main/angular/src/main.ts"],
-  "include": ["src/main/angular/src/**/*.d.ts"]
+  "include": [
+    "src/main/angular/src/**/*.d.ts"
+  ],
+  "angularCompilerOptions": {
+    "extendedDiagnostics": {
+      "checks": {
+        "nullishCoalescingNotNullable": "suppress",
+        "optionalChainNotNullable": "suppress"
+      }
+    }
+  }
 }
