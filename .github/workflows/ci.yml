@@ -32,7 +32,13 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: gradle
-      # Compila, roda os testes e verifica a cobertura mínima de cada módulo.
+      # O build compila e testa o frontend do web-dashboard (Angular 22 pede Node 22.22.3, 24.15 ou 26 em diante).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web-dashboard/package-lock.json
+      # Compila, roda os testes (JUnit e npm test) e verifica a cobertura mínima de cada módulo.
       - run: ./gradlew build --no-daemon
       - name: Relatórios de teste e cobertura
         if: always()
