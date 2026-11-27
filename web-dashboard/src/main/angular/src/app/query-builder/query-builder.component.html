@@ -135,19 +135,19 @@
             @if (v.sdl) {
               <div>
                 <h3 class="section-title">data._service.sdl</h3>
-                <pre class="code">{{ v.sdl }}</pre>
+                <pre class="code" tabindex="0" role="region" aria-label="Esquema do subgrafo (SDL)">{{ v.sdl }}</pre>
               </div>
             } @else if (v.hasData) {
               <div>
                 <h3 class="section-title">data</h3>
-                <pre class="code">{{ v.data | json }}</pre>
+                <pre class="code" tabindex="0" role="region" aria-label="Dados da resposta">{{ v.data | json }}</pre>
               </div>
             }
 
             @if (v.raw !== undefined) {
               <details class="raw">
                 <summary>Corpo completo devolvido pelo subgrafo</summary>
-                <pre class="code">{{ v.raw | json }}</pre>
+                <pre class="code" tabindex="0" role="region" aria-label="Resposta completa do subgrafo">{{ v.raw | json }}</pre>
               </details>
             }
           } @else {
