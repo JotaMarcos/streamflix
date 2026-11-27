@@ -52,7 +52,7 @@ cliente ──GraphQL──> gateway federado (Apollo Router :4000)
 | `ratings-api` | Contrato `.proto` compartilhado |
 | `ratings-grpc` | Serviço interno gRPC |
 | `catalog-dgs`, `reviews-dgs` | Subgrafos GraphQL federados (DGS) |
-| `web-dashboard` | Explorador interativo (Angular 18 + Spring Boot): schemas, query builder, histórico |
+| `web-dashboard` | Explorador interativo (Angular 22 + Spring Boot): schemas, query builder, histórico |
 | `startup-advisor` | Fluxo agêntico com Spring AI e Ollama |
 | `runtime-lab` | Experimentos de ZGC, virtual threads e concorrência estruturada |
 | `labs/legacy-sb3` | Serviço em Spring Boot 3.5 para o laboratório de migração |
@@ -60,8 +60,8 @@ cliente ──GraphQL──> gateway federado (Apollo Router :4000)
 
 ## Requisitos
 
-JDK 25 (o Gradle baixa automaticamente se faltar), Node 22.18 ou mais recente com npm (o build compila o frontend
-do `web-dashboard`), Git, 8 GB de RAM.
+JDK 25 (o Gradle baixa automaticamente se faltar), Node 24.15 ou mais recente (ou 22.22.3 em diante) com npm (o
+build compila e testa o frontend do `web-dashboard`), Git, 8 GB de RAM.
 Opcionais: Docker, Rover e Apollo Router, Ollama.
 
 ## Como executar
@@ -118,12 +118,14 @@ cd web-dashboard && npm start                              # frontend :4200 com 
 ```
 
 Acesse http://localhost:4200. O `npm start` usa o `proxy.conf.json`, que encaminha `/api` para o :8083; por isso
-não há CORS. O `bootRun` também roda `npm install` e compila a versão de produção do Angular em
+não há CORS. O `bootRun` também roda `npm ci` e compila a versão de produção do Angular em
 `web-dashboard/build/angular` (só quando o frontend muda): http://localhost:8083 serve a mesma interface sem o
-terminal do `npm start`, mas não recarrega sozinho.
+terminal do `npm start`, mas não recarrega sozinho. Sem autenticação, o dashboard atende só a própria máquina
+(`127.0.0.1`); as decisões de segurança, desempenho e acessibilidade estão no [README do módulo](web-dashboard/README.md).
 
-Testes: `./gradlew :web-dashboard:test` cobre o backend (também roda no `./gradlew build`) e
-`cd web-dashboard && npm test` cobre as regras do frontend (requer Node 22.18 ou mais recente).
+Testes: o `./gradlew build`, e com ele o CI, roda os testes do backend (JUnit) e do frontend (`npm test`, incluindo a
+verificação de acessibilidade dos templates). Para rodar só um lado: `./gradlew :web-dashboard:test` ou
+`cd web-dashboard && npm test`.
 
 Problemas comuns:
 
@@ -134,6 +136,8 @@ Problemas comuns:
   mostra o PID e `taskkill //F //PID <pid>` o encerra.
 - **"O backend do dashboard (porta 8083) não respondeu"**: o `bootRun` não está rodando ou ainda está subindo.
 - **"formato antigo"**: o frontend foi atualizado e o backend não; reinicie o `bootRun`.
+- **O dashboard não abre de outra máquina**: ele escuta só em `127.0.0.1` porque não tem autenticação. Para mostrar
+  na rede da sala, suba com `SERVER_ADDRESS=0.0.0.0 ./gradlew :web-dashboard:bootRun`; qualquer um na rede poderá usá-lo.
 
 ### Gateway federado (opcional)
 
@@ -173,11 +177,14 @@ pelo `.vscode/settings.json` deste projeto); no Linux, em qualquer terminal bash
 | Segurança por padrão | GraphiQL, introspecção e reflexão gRPC desligados; atuador só em 127.0.0.1 |
 | Validação por lista de permissão | Entradas aceitas apenas no formato conhecido (`InputRules`) |
 | Web Dashboard chama os subgrafos pelo próprio backend | O navegador fala só com a própria origem: sem CORS nos subgrafos e sem expor as portas deles |
-| CSP própria no Web Dashboard | A política do starter (`default-src 'none'`) bloquearia o JavaScript da página; a do dashboard libera só `'self'` |
+| CSP própria no Web Dashboard | A política do starter (`default-src 'none'`) bloquearia o JavaScript da página; a do dashboard libera só `'self'` e exige Trusted Types (OWASP XSS Prevention Cheat Sheet) |
+| Web Dashboard escuta só em `127.0.0.1` | Não há autenticação (OWASP A01:2025); `SERVER_ADDRESS` abre para a rede quando preciso |
+| Bundles do dashboard em cache por um ano | O nome traz o hash do conteúdo e muda a cada build; o starter mandava `no-store` e o navegador baixava tudo de novo a cada visita |
 
 ## Limitações
 
 - O transporte gRPC e HTTP está sem TLS para fins de laboratório; em produção use TLS ou mTLS.
 - O `startup-advisor` produz recomendações de um LLM: revise como código de terceiros.
-- O Web Dashboard não tem autenticação: use-o só na máquina local.
-- Os testes do frontend do Web Dashboard (`npm test`) ficam fora do `./gradlew build` e, portanto, do CI.
+- O Web Dashboard não tem autenticação: por isso escuta só na máquina local.
+- A auditoria completa de acessibilidade do Web Dashboard (axe, WCAG 2.2 A e AA) roda no navegador, fora do CI; o build
+  confere a regra de teclado dos blocos com rolagem.
