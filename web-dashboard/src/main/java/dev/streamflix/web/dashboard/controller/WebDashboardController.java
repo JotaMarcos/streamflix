@@ -3,6 +3,8 @@ package dev.streamflix.web.dashboard.controller;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,7 +82,14 @@ class WebDashboardController {
 
     @GetMapping("/introspect")
     IntrospectionResponse introspect() {
-        return new IntrospectionResponse(INTROSPECTION_QUERY, subgraphs.stream().map(this::introspect).toList());
+        // Um subgrafo não espera o outro: cada chamada roda numa virtual thread, e o tempo total passa a ser o do
+        // mais lento, não a soma dos dois.
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var pending = subgraphs.stream()
+                    .map((subgraph) -> CompletableFuture.supplyAsync(() -> introspect(subgraph), executor))
+                    .toList();
+            return new IntrospectionResponse(INTROSPECTION_QUERY, pending.stream().map(CompletableFuture::join).toList());
+        }
     }
 
     @PostMapping("/execute")

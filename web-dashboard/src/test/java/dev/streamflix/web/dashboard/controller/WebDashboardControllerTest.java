@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -60,6 +61,19 @@ class WebDashboardControllerTest {
         assertThat(reviews.status()).isEqualTo("INTROSPECCAO_DESATIVADA");
         assertThat(reviews.message()).contains("platform-starter");
         assertThat(reviews.types()).isNull();
+    }
+
+    // Desempenho: com os subgrafos chamados em paralelo, a aba Esquemas espera o mais lento, não a soma dos dois.
+    @Test
+    void introspectsBothSubgraphsAtTheSameTime() {
+        subgraphs.replyJson("catalog", 200, SCHEMA);
+        subgraphs.replyJson("reviews", 200, SCHEMA);
+        subgraphs.requireConcurrentRequests(2, Duration.ofSeconds(3));
+
+        var response = controller.introspect();
+
+        assertThat(subgraphs.requestsOverlapped()).as("os dois subgrafos receberam o pedido ao mesmo tempo").isTrue();
+        assertThat(response.subgraphs()).extracting(SubgraphSchema::status).containsExactly("OK", "OK");
     }
 
     @Test
