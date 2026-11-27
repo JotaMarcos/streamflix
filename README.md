@@ -153,6 +153,44 @@ Ou use `rover dev` para composição local automática:
 rover dev --config supergraph.yaml
 ```
 
+### Laboratórios de runtime e cache AOT (Unidade 3)
+
+Cada laboratório do `runtime-lab` é um programa `main` executado por uma tarefa do Gradle, com `--enable-preview`:
+
+```bash
+./gradlew :runtime-lab:gcG1          # Passo 3.1: pausas do G1 com heap de 1 GB
+./gradlew :runtime-lab:gcZgc         # Passo 3.1: o mesmo programa com ZGC geracional
+./gradlew :runtime-lab:pinning       # Passo 3.2: pinning de virtual threads (JEP 491)
+./gradlew :runtime-lab:contextLoss   # Passo 3.3: perda de contexto e ScopedValue
+```
+
+**Cache AOT (Passo 3.3).** Numa execução de treino, o JDK 25 grava num arquivo as classes que a aplicação carregou, já
+prontas para uso, e o perfil dos métodos mais usados ([JEP 483](https://openjdk.org/jeps/483), [JEP 514](https://openjdk.org/jeps/514)
+e [JEP 515](https://openjdk.org/jeps/515)). As execuções seguintes partem desse arquivo e sobem mais rápido. O Spring
+Boot só aproveita o cache com a aplicação extraída do jar
+([documentação](https://docs.spring.io/spring-boot/reference/packaging/aot-cache.html)). Use o `java` do JDK 25
+(confira com `java -version`) e pare os serviços antes, porque o `catalog-dgs` usa a porta 8081:
+
+```bash
+./gradlew :catalog-dgs:bootJar
+java -Djarmode=tools -jar catalog-dgs/build/libs/catalog-dgs-1.0.0.jar extract --destination build/aot/catalog
+cd build/aot/catalog
+java -jar catalog-dgs-1.0.0.jar                  # sem cache: anote o "process running for" e encerre com Ctrl+C
+java -XX:AOTCacheOutput=catalog.aot -Dspring.context.exit=onRefresh -jar catalog-dgs-1.0.0.jar   # treino
+java -XX:AOTCache=catalog.aot -jar catalog-dgs-1.0.0.jar   # com cache: compare o tempo
+```
+
+Na máquina de referência (Windows 11, JDK 25), a mediana de 5 execuções alternadas caiu de 4,85 s para 3,03 s. O número
+é o "process running for" da linha `Started CatalogApplication`: o tempo desde o início do processo. O cache acelera o
+trabalho da JVM e do Spring, mas não a espera de 1,5 s do `CatalogWarmupCache`, que é proposital e serve de alvo para a
+Unidade 5. O treino demora mais que uma subida comum (37 s nessa máquina) e mostra avisos `[warning][aot]` sobre classes
+que ficam fora do cache: isso é esperado.
+
+Para confirmar que a JVM usou o cache, acrescente `-XX:AOTMode=on`: se não puder usá-lo, ela para com "Unable to use
+AOT cache" em vez de subir sem ele. É o que acontece, por exemplo, com o jar de `catalog-dgs/build/libs`, que não foi
+extraído. O cache vale enquanto o jar e a versão do Java forem os mesmos: depois de um novo `bootJar` ou de trocar o
+JDK, extraia e treine de novo. O `catalog.aot` fica em `build/`, fora do Git.
+
 ### Startup Advisor (análise de performance com IA)
 
 Requer Ollama com `llama3.2`:
