@@ -36,6 +36,7 @@ git checkout main             # volta à versão final
 | Avançado | 5.3 | `u5-p3-solucao` | Correção revisada |
 | Final | | `v1.0.0` | Projeto completo das unidades 1 a 5 |
 | Complemento | | `v1.1.0` | Web Dashboard: explorador dos subgrafos (Esquemas, Query Builder, Histórico) |
+| Complemento | | `v1.2.0` | Web Dashboard em Angular 22: segurança, desempenho e acessibilidade; comandos da Unidade 3 e do cache AOT |
 
 ## Arquitetura
 
