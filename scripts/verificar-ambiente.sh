@@ -28,7 +28,8 @@ else
   linha "[AVISO]" "JDK 25" "o Gradle baixará o JDK 25 automaticamente (toolchain)"
 fi
 verificar "Gradle" "./gradlew --version -q 2>/dev/null | grep -m1 Gradle" sim
-verificar "Node.js" "node --version" não
+# O build compila o frontend do web-dashboard (npm install e ng build).
+verificar "Node.js" "node --version" sim
 verificar "Rover" "rover --version" não
 verificar "Ollama" "ollama --version 2>&1 | grep -m1 -i 'version is'" não
 verificar "VS Code" "code --version" não

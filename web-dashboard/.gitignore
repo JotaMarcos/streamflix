@@ -1,6 +1,5 @@
-# Dependencies
+# Dependencies (o package-lock.json é versionado: fixa as versões do Angular e do TypeScript)
 node_modules/
-package-lock.json
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

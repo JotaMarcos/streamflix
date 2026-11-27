@@ -27,4 +27,5 @@ include(
     "reviews-dgs",
     "startup-advisor",
     "runtime-lab",
+    "web-dashboard",
 )

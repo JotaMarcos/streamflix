@@ -13,7 +13,7 @@
         "build": {
           "builder": "@angular-devkit/build-angular:browser",
           "options": {
-            "outputPath": "dist/web-dashboard/browser",
+            "outputPath": "build/angular",
             "index": "src/main/angular/src/index.html",
             "main": "src/main/angular/src/main.ts",
             "polyfills": ["zone.js"],
@@ -24,8 +24,13 @@
           },
           "configurations": {
             "production": {
-              "budgets": [{"type": "bundle", "maximumError": "1mb"}],
-              "outputHashing": "all"
+              "budgets": [{"type": "initial", "maximumWarning": "500kb", "maximumError": "1mb"}],
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {"minify": true, "inlineCritical": false},
+                "fonts": true
+              }
             },
             "development": {
               "buildOptimizer": false,
