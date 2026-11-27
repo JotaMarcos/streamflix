@@ -34,7 +34,8 @@ git checkout main             # volta à versão final
 | Intermediário | 5.1 | `u5-p1-alvo` | Bean lento como alvo |
 | Avançado | 5.2 | `u5-p2-advisor` | Fluxo agêntico com Spring AI |
 | Avançado | 5.3 | `u5-p3-solucao` | Correção revisada |
-| Final | | `v1.0.0` | Projeto completo |
+| Final | | `v1.0.0` | Projeto completo das unidades 1 a 5 |
+| Complemento | | `v1.1.0` | Web Dashboard: explorador dos subgrafos (Esquemas, Query Builder, Histórico) |
 
 ## Arquitetura
 
