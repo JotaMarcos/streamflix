@@ -4,9 +4,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+// Sem CORS de propósito: o frontend usa URLs relativas e, em desenvolvimento, o proxy do ng serve repassa /api.
+// Uma lista de origens aqui recusaria com 403 os POSTs do dev server fora da porta 4200 (veja DevProxyRequestsTest).
 @SpringBootApplication
 public class WebDashboardApplication {
 
@@ -17,16 +17,5 @@ public class WebDashboardApplication {
 	@Bean
 	RestTemplate restTemplate() {
 		return new RestTemplate();
-	}
-
-	@Bean
-	WebMvcConfigurer corsConfigurer() {
-		return new WebMvcConfigurer() {
-			@Override
-			public void addCorsMappings(CorsRegistry registry) {
-				registry.addMapping("/api/**").allowedOrigins("http://localhost:4200", "http://localhost:8083")
-						.allowedMethods("GET", "POST", "OPTIONS");
-			}
-		};
 	}
 }
