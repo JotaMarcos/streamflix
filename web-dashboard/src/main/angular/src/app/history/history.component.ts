@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { HISTORY_LIMIT, HistoryEntry } from '../history-model';
@@ -9,8 +9,8 @@ import { WorkspaceService } from '../services/workspace.service';
 
 @Component({
   selector: 'app-history',
-  standalone: true,
   imports: [DatePipe, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './history.component.html',
 })
 export class HistoryComponent {

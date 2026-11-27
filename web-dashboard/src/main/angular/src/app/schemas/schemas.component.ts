@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
@@ -48,7 +48,7 @@ const SCOPES: { value: Scope; label: string }[] = [
 
 @Component({
   selector: 'app-schemas',
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './schemas.component.html',
 })
 export class SchemasComponent {

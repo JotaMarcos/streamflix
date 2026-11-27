@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { EXAMPLES, QueryExample } from '../examples';
 import { toView } from '../response-view';
@@ -9,8 +9,8 @@ import { WorkspaceService } from '../services/workspace.service';
 
 @Component({
   selector: 'app-query-builder',
-  standalone: true,
   imports: [JsonPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './query-builder.component.html',
 })
 export class QueryBuilderComponent {
