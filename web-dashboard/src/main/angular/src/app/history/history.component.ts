@@ -1,67 +1,45 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { HistoryService, QueryHistory } from '../services/history.service';
+import { Component, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { HISTORY_LIMIT, HistoryEntry } from '../history-model';
+import { OUTCOME_LABEL } from '../response-view';
+import { SERVICE_NAME } from '../schema-utils';
+import { HistoryService } from '../services/history.service';
+import { WorkspaceService } from '../services/workspace.service';
 
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [CommonModule],
-  template: `
-    <div class="space-y-6">
-      <div class="flex justify-between items-center">
-        <h1 class="text-3xl font-bold">Histórico de Queries</h1>
-        <button
-          (click)="clearHistory()"
-          class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-        >
-          Limpar Tudo
-        </button>
-      </div>
-
-      <div class="bg-white dark:bg-gray-800 rounded shadow">
-        <div *ngIf="(history$ | async)?.length === 0; else hasHistory" class="p-6 text-center text-gray-500">
-          Nenhuma query executada ainda.
-        </div>
-
-        <ng-template #hasHistory>
-          <div *ngFor="let item of history$ | async" class="border-b dark:border-gray-700 p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
-            <div class="flex justify-between items-start mb-2">
-              <span class="text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded">
-                {{ item.subgraph }}
-              </span>
-              <span class="text-xs text-gray-500">{{ item.timestamp | date: 'short' }} - {{ item.latency }}ms</span>
-            </div>
-            <pre class="font-mono text-sm bg-gray-100 dark:bg-gray-700 p-3 rounded overflow-auto">{{ item.query }}</pre>
-            <div *ngIf="item.result" class="mt-2">
-              <p class="text-xs font-semibold mb-1">Resultado (primeiros 500 chars):</p>
-              <pre class="font-mono text-xs bg-gray-100 dark:bg-gray-700 p-2 rounded">{{ item.result }}</pre>
-            </div>
-            <button
-              (click)="deleteQuery(item.id)"
-              class="mt-2 text-xs text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
-            >
-              Remover
-            </button>
-          </div>
-        </ng-template>
-      </div>
-    </div>
-  `,
+  imports: [DatePipe, RouterLink],
+  templateUrl: './history.component.html',
 })
-export class HistoryComponent implements OnInit {
-  history$ = this.historyService.getHistory();
+export class HistoryComponent {
+  private readonly history = inject(HistoryService);
+  private readonly workspace = inject(WorkspaceService);
+  private readonly router = inject(Router);
 
-  constructor(private historyService: HistoryService) {}
+  readonly entries = this.history.entries;
+  readonly limit = HISTORY_LIMIT;
+  readonly serviceName = SERVICE_NAME;
+  readonly outcomeLabel = OUTCOME_LABEL;
 
-  ngOnInit() {}
-
-  deleteQuery(id: string) {
-    this.historyService.removeQuery(id);
+  title(entry: HistoryEntry): string {
+    const firstLine = entry.query.split('\n').find((line) => line.trim().length > 0) ?? '';
+    return firstLine.replace(/\s*\{\s*$/, '').trim();
   }
 
-  clearHistory() {
-    if (confirm('Tem certeza que deseja limpar todo o histórico?')) {
-      this.historyService.clearHistory();
+  reopen(entry: HistoryEntry): void {
+    this.workspace.open(entry.query, entry.subgraph);
+    void this.router.navigate(['/query-builder']);
+  }
+
+  remove(entry: HistoryEntry): void {
+    this.history.remove(entry.id);
+  }
+
+  clear(): void {
+    if (confirm('Apagar todo o histórico deste navegador?')) {
+      this.history.clear();
     }
   }
 }

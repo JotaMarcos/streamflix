@@ -1,0 +1,218 @@
+<section class="page-head">
+  <div class="row">
+    <h1>Esquemas</h1>
+    <span class="spacer"></span>
+    <button type="button" class="btn btn-sm" [disabled]="loading()" (click)="reload()">Consultar de novo</button>
+  </div>
+  <p class="lead">
+    Os tipos que cada subgrafo expõe, lado a lado. Comece pelo tipo <strong>Query</strong>, que reúne as portas de
+    entrada, e depois abra <strong>Show</strong>: ele existe nos dois subgrafos, e cada um contribui com campos
+    diferentes.
+  </p>
+  <details class="explain">
+    <summary>Como esta tela funciona</summary>
+    <ol>
+      <li>O navegador chama <code>GET /api/graphql/introspect</code> no backend do dashboard (porta 8083).</li>
+      <li>O backend envia a consulta de introspecção abaixo a cada subgrafo e devolve o resultado de cada um em separado.</li>
+      <li>
+        A introspecção só responde com o perfil <code>dev</code>. Fora dele, o <code>platform-starter</code> a desliga
+        para não expor o schema em produção.
+      </li>
+    </ol>
+    @if (data(); as d) {
+      <pre class="code">{{ d.introspectionQuery }}</pre>
+    }
+  </details>
+</section>
+
+@if (loading()) {
+  <p class="muted loading-line"><span class="spinner" aria-hidden="true"></span> Consultando catalog-dgs e reviews-dgs…</p>
+}
+
+@if (failure(); as message) {
+  <div class="callout" data-tone="err" role="alert">
+    <p>{{ message }}</p>
+    <p><button type="button" class="btn btn-sm" (click)="reload()">Tentar de novo</button></p>
+  </div>
+}
+
+@if (data(); as d) {
+  <section class="grid-2 subgraphs" aria-label="Subgrafos">
+    @for (sg of d.subgraphs; track sg.name) {
+      <article class="card subgraph-card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">{{ serviceName[sg.name] }}</h2>
+            <p class="muted small mono">{{ sg.url }}/graphql</p>
+          </div>
+          <span class="badge" [attr.data-status]="sg.status">{{ statusLabel[sg.status] }}</span>
+        </header>
+        <div class="card-body">
+          @if (sg.status === 'OK') {
+            <p>{{ summary(sg) }}</p>
+          } @else {
+            <p>{{ sg.message }}</p>
+            <p class="muted small">Para explorar o schema, suba os serviços com o perfil dev (Git Bash, na raiz do projeto):</p>
+            <pre class="code code-wrap">{{ startCommand }}</pre>
+          }
+        </div>
+      </article>
+    }
+  </section>
+
+  @if (types().length) {
+    <div class="explorer">
+      <aside class="card explorer-side" aria-label="Tipos">
+        <label class="sr-only" for="type-search">Buscar tipo</label>
+        <input id="type-search" class="input" type="search" placeholder="Buscar tipo" [value]="search()" (input)="onSearch($event)" />
+        <div class="chips" role="group" aria-label="Filtrar por subgrafo">
+          @for (option of scopes(); track option.value) {
+            <button type="button" class="chip" [attr.aria-pressed]="scope() === option.value" (click)="scope.set(option.value)">
+              {{ option.label }} <span class="chip-count">{{ option.count }}</span>
+            </button>
+          }
+        </div>
+        <label class="check">
+          <input type="checkbox" [checked]="showInternal()" (change)="onToggleInternal($event)" />
+          Mostrar tipos internos
+        </label>
+        @if (visible().length) {
+          <ul class="type-list">
+            @for (type of visible(); track type.name) {
+              <li>
+                <button type="button" class="type-item" [attr.aria-current]="selected()?.name === type.name" (click)="select(type.name)">
+                  <span class="type-item-name">{{ type.name }}</span>
+                  <span class="type-item-meta">
+                    @for (source of type.sources; track source.subgraph) {
+                      <span class="tag" [attr.data-subgraph]="source.subgraph" [attr.title]="serviceName[source.subgraph]">{{ initial(source.subgraph) }}</span>
+                    }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted small">Nenhum tipo com esse filtro.</p>
+        }
+      </aside>
+
+      @if (selected(); as type) {
+        <article class="card type-detail">
+          <header class="card-head">
+            <div class="detail-head">
+              <h2 class="detail-title">{{ type.name }} <span class="kind">{{ kindLabel(type.kind) }}</span></h2>
+              @if (type.description && type.sources.length === 1) {
+                <p class="muted">{{ type.description }}</p>
+              }
+            </div>
+            <div class="row">
+              @for (source of type.sources; track source.subgraph) {
+                <span class="tag" [attr.data-subgraph]="source.subgraph">{{ serviceName[source.subgraph] }}</span>
+              }
+            </div>
+          </header>
+
+          <div class="card-body stack">
+            @if (sharedNote(type); as note) {
+              <div class="callout"><p>{{ note }}</p></div>
+            }
+
+            @for (source of type.sources; track source.subgraph) {
+              <section>
+                @if (type.sources.length > 1) {
+                  <h3 class="source-head">
+                    <span class="tag" [attr.data-subgraph]="source.subgraph">{{ serviceName[source.subgraph] }}</span>
+                    @if (source.type.description) {
+                      <span class="muted small">{{ source.type.description }}</span>
+                    }
+                  </h3>
+                }
+
+                @switch (source.type.kind) {
+                  @case ('SCALAR') {
+                    <p class="muted">Tipo escalar: um valor simples, sem campos.</p>
+                  }
+                  @case ('ENUM') {
+                    <ul class="values">
+                      @for (value of source.type.enumValues ?? []; track value.name) {
+                        <li class="tag">{{ value.name }}</li>
+                      }
+                    </ul>
+                  }
+                  @case ('UNION') {
+                    <p class="row">
+                      União de:
+                      @for (member of source.type.possibleTypes ?? []; track member.name) {
+                        <button type="button" class="type-link" (click)="select(member.name)">{{ member.name }}</button>
+                      }
+                    </p>
+                  }
+                  @case ('INPUT_OBJECT') {
+                    <div class="table-wrap">
+                      <table class="fields">
+                        <thead>
+                          <tr>
+                            <th scope="col">Campo de entrada</th>
+                            <th scope="col">Tipo</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (input of source.type.inputFields ?? []; track input.name) {
+                            <tr>
+                              <td class="mono">{{ input.name }}</td>
+                              <td class="mono">{{ typeLabel(input.type) }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                  @default {
+                    <div class="table-wrap">
+                      <table class="fields">
+                        <thead>
+                          <tr>
+                            <th scope="col">Campo</th>
+                            <th scope="col">Tipo</th>
+                            <th scope="col">Descrição</th>
+                            @if (type.root) {
+                              <th scope="col"><span class="sr-only">Ações</span></th>
+                            }
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (field of source.type.fields ?? []; track field.name) {
+                            <tr>
+                              <td class="mono">
+                                {{ field.name }}@if (field.args.length) {<span class="args">({{ argsLabel(field) }})</span>}
+                              </td>
+                              <td class="mono">
+                                @if (isNavigable(field.type)) {
+                                  <button type="button" class="type-link" (click)="goTo(field.type)">{{ typeLabel(field.type) }}</button>
+                                } @else {
+                                  {{ typeLabel(field.type) }}
+                                }
+                              </td>
+                              <td class="muted">{{ describeField(field) }}</td>
+                              @if (type.root) {
+                                <td class="actions">
+                                  @if (canTry(field)) {
+                                    <button type="button" class="btn btn-sm" (click)="tryField(source.subgraph, field)">Montar consulta</button>
+                                  }
+                                </td>
+                              }
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                }
+              </section>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+}

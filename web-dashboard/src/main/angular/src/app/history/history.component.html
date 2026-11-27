@@ -1,0 +1,46 @@
+<section class="page-head">
+  <div class="row">
+    <h1>Histórico</h1>
+    <span class="spacer"></span>
+    @if (entries().length) {
+      <button type="button" class="btn btn-sm" (click)="clear()">Limpar histórico</button>
+    }
+  </div>
+  <p class="lead">
+    As últimas {{ limit }} execuções do Query Builder ficam guardadas neste navegador (localStorage), com o subgrafo,
+    o resultado, o tempo total e o começo da resposta. Qualquer uma pode ser reaberta e executada de novo.
+  </p>
+</section>
+
+@if (entries().length) {
+  <p class="muted small">{{ entries().length }} de {{ limit }}</p>
+  <ul class="history">
+    @for (entry of entries(); track entry.id) {
+      <li class="card history-item">
+        <div class="history-head">
+          <span class="badge" [attr.data-outcome]="entry.outcome">{{ outcomeLabel[entry.outcome] }}</span>
+          <span class="tag" [attr.data-subgraph]="entry.subgraph">{{ serviceName[entry.subgraph] }}</span>
+          <span class="history-title">{{ title(entry) }}</span>
+          <span class="muted small">{{ entry.totalMs }} ms · {{ entry.timestamp | date: 'dd/MM/yyyy HH:mm:ss' }}</span>
+        </div>
+        <details>
+          <summary>Consulta e resposta</summary>
+          <div class="grid-2">
+            <pre class="code">{{ entry.query }}</pre>
+            <pre class="code">{{ entry.preview }}</pre>
+          </div>
+        </details>
+        <div class="row">
+          <button type="button" class="btn btn-sm" (click)="reopen(entry)">Abrir no Query Builder</button>
+          <button type="button" class="btn btn-sm btn-ghost" (click)="remove(entry)">Remover</button>
+        </div>
+      </li>
+    }
+  </ul>
+} @else {
+  <div class="card empty">
+    <h2>Nenhuma consulta por enquanto</h2>
+    <p class="muted">Cada execução no Query Builder aparece aqui. Dá para reabrir qualquer uma e rodar de novo.</p>
+    <a class="btn btn-primary" routerLink="/query-builder">Ir para o Query Builder</a>
+  </div>
+}

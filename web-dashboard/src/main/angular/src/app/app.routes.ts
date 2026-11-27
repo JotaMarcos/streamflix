@@ -1,11 +1,12 @@
 import { Routes } from '@angular/router';
-import { SchemasComponent } from './schemas/schemas.component';
-import { QueryBuilderComponent } from './query-builder/query-builder.component';
 import { HistoryComponent } from './history/history.component';
+import { QueryBuilderComponent } from './query-builder/query-builder.component';
+import { SchemasComponent } from './schemas/schemas.component';
 
 export const routes: Routes = [
-  { path: '', redirectTo: '/schemas', pathMatch: 'full' },
-  { path: 'schemas', component: SchemasComponent },
-  { path: 'query-builder', component: QueryBuilderComponent },
-  { path: 'history', component: HistoryComponent },
+  { path: '', pathMatch: 'full', redirectTo: 'schemas' },
+  { path: 'schemas', component: SchemasComponent, title: 'Esquemas · StreamFlix Explorer' },
+  { path: 'query-builder', component: QueryBuilderComponent, title: 'Query Builder · StreamFlix Explorer' },
+  { path: 'history', component: HistoryComponent, title: 'Histórico · StreamFlix Explorer' },
+  { path: '**', redirectTo: 'schemas' },
 ];

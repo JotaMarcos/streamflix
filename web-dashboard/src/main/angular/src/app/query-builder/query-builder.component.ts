@@ -1,83 +1,75 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { GraphQLService } from '../services/graphql.service';
+import { Component, computed, inject, signal } from '@angular/core';
+import { JsonPipe } from '@angular/common';
+import { EXAMPLES, QueryExample } from '../examples';
+import { toView } from '../response-view';
+import { SERVICE_NAME } from '../schema-utils';
+import { GraphQLService, SubgraphName } from '../services/graphql.service';
 import { HistoryService } from '../services/history.service';
+import { WorkspaceService } from '../services/workspace.service';
 
 @Component({
   selector: 'app-query-builder',
   standalone: true,
-  imports: [CommonModule, FormsModule],
-  template: `
-    <div class="space-y-6">
-      <h1 class="text-3xl font-bold">Query Builder</h1>
-
-      <div class="grid grid-cols-2 gap-6">
-        <!-- Query Editor -->
-        <div class="bg-white dark:bg-gray-800 rounded shadow p-6">
-          <label class="block text-sm font-semibold mb-2">Query GraphQL</label>
-          <textarea
-            [(ngModel)]="query"
-            class="w-full h-64 font-mono text-sm p-3 border dark:border-gray-700 dark:bg-gray-700 rounded"
-            placeholder="query { shows(first: 5) { id title year } }"
-          ></textarea>
-
-          <div class="mt-4 flex gap-2">
-            <select [(ngModel)]="selectedSubgraph" class="px-4 py-2 border dark:border-gray-700 rounded">
-              <option value="catalog">Catalog DGS</option>
-              <option value="reviews">Reviews DGS</option>
-            </select>
-            <button
-              (click)="executeQuery()"
-              [disabled]="executing"
-              class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-500"
-            >
-              {{ executing ? 'Executando...' : 'Executar' }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Result -->
-        <div class="bg-white dark:bg-gray-800 rounded shadow p-6">
-          <label class="block text-sm font-semibold mb-2">Resposta ({{ latency }}ms)</label>
-          <pre
-            class="w-full h-64 font-mono text-sm p-3 border dark:border-gray-700 dark:bg-gray-700 rounded overflow-auto"
-          >{{ result ? (result | json) : 'Nenhuma resposta' }}</pre>
-        </div>
-      </div>
-    </div>
-  `,
+  imports: [JsonPipe],
+  templateUrl: './query-builder.component.html',
 })
 export class QueryBuilderComponent {
-  query = 'query { shows(first: 5) { id title releaseYear } }';
-  selectedSubgraph: 'catalog' | 'reviews' = 'catalog';
-  result: any = null;
-  executing = false;
-  latency = 0;
+  private readonly api = inject(GraphQLService);
+  private readonly history = inject(HistoryService);
+  readonly workspace = inject(WorkspaceService);
 
-  constructor(
-    private graphQLService: GraphQLService,
-    private historyService: HistoryService,
-  ) {}
+  readonly serviceName = SERVICE_NAME;
+  readonly subgraphs: SubgraphName[] = ['catalog', 'reviews'];
+  readonly groups = this.subgraphs.map((subgraph) => ({
+    subgraph,
+    examples: EXAMPLES.filter((example) => example.subgraph === subgraph),
+  }));
+  readonly running = signal(false);
+  readonly example = computed(() => EXAMPLES.find((example) => example.id === this.workspace.exampleId()) ?? null);
+  readonly view = computed(() => {
+    const outcome = this.workspace.outcome();
+    return outcome ? toView(outcome) : null;
+  });
 
-  executeQuery() {
-    if (!this.query.trim()) return;
+  useExample(example: QueryExample): void {
+    this.workspace.open(example.query, example.subgraph, example.id);
+  }
 
-    this.executing = true;
-    const startTime = performance.now();
+  setSubgraph(subgraph: SubgraphName): void {
+    this.workspace.subgraph.set(subgraph);
+    this.workspace.exampleId.set(null);
+  }
 
-    this.graphQLService.executeQuery(this.query, this.selectedSubgraph).subscribe({
-      next: (response) => {
-        this.latency = Math.round(performance.now() - startTime);
-        this.result = response;
-        this.historyService.addQuery(this.query, this.selectedSubgraph, JSON.stringify(response), this.latency);
-        this.executing = false;
-      },
-      error: (error) => {
-        this.latency = Math.round(performance.now() - startTime);
-        this.result = { error: error.message };
-        this.executing = false;
-      },
+  onInput(event: Event): void {
+    this.workspace.query.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  runFromKeyboard(event: Event): void {
+    event.preventDefault();
+    this.run();
+  }
+
+  clear(): void {
+    this.workspace.open('', this.workspace.subgraph());
+  }
+
+  run(): void {
+    const query = this.workspace.query().trim();
+    if (!query || this.running()) {
+      return;
+    }
+    const subgraph = this.workspace.subgraph();
+    this.running.set(true);
+    this.api.execute(query, subgraph).subscribe((outcome) => {
+      this.running.set(false);
+      this.workspace.outcome.set(outcome);
+      this.history.record({
+        query,
+        subgraph,
+        outcome: toView(outcome).outcome,
+        totalMs: outcome.totalMs,
+        preview: outcome.kind === 'falha' ? outcome.message : JSON.stringify(outcome.result.body, null, 2),
+      });
     });
   }
 }

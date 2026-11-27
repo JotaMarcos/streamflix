@@ -1,0 +1,163 @@
+<section class="page-head">
+  <h1>Query Builder</h1>
+  <p class="lead">
+    Escreva uma consulta GraphQL, escolha o subgrafo e execute. Os exemplos ao lado mostram, um de cada vez, o que cada
+    peça da arquitetura faz, inclusive quando algo dá errado.
+  </p>
+  <details class="explain">
+    <summary>Como esta tela funciona</summary>
+    <ol>
+      <li>O navegador envia <code>POST /api/graphql/execute</code> ao backend do dashboard, com a consulta e o subgrafo escolhido.</li>
+      <li>O backend repassa a consulta ao subgrafo (<code>POST /graphql</code>) e devolve o corpo GraphQL, o status HTTP e o tempo gasto lá.</li>
+      <li>
+        O tempo total, medido no navegador, inclui o salto extra pelo dashboard. Erros de GraphQL costumam chegar com
+        HTTP 200: quem indica a falha é a lista <code>errors</code> da resposta.
+      </li>
+    </ol>
+  </details>
+</section>
+
+<div class="qb">
+  <nav class="examples" aria-label="Exemplos de consulta">
+    @for (group of groups; track group.subgraph) {
+      <section>
+        <h2 class="examples-title">
+          <span class="tag" [attr.data-subgraph]="group.subgraph">{{ serviceName[group.subgraph] }}</span>
+        </h2>
+        <ul class="example-list">
+          @for (example of group.examples; track example.id) {
+            <li>
+              <button type="button" class="example" [attr.aria-current]="workspace.exampleId() === example.id" (click)="useExample(example)">
+                {{ example.title }}
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </nav>
+
+  <div class="qb-main">
+    <section class="card">
+      <header class="card-head">
+        <div class="stack-tight">
+          <h2 class="card-title">{{ example()?.title ?? 'Consulta livre' }}</h2>
+          @if (example(); as current) {
+            <p class="muted small">{{ current.lesson }}</p>
+          }
+        </div>
+      </header>
+      <div class="card-body stack">
+        <div class="row">
+          <span class="label" id="subgraph-label">Subgrafo</span>
+          <div class="segmented" role="group" aria-labelledby="subgraph-label">
+            @for (subgraph of subgraphs; track subgraph) {
+              <button type="button" [attr.aria-pressed]="workspace.subgraph() === subgraph" (click)="setSubgraph(subgraph)">
+                {{ serviceName[subgraph] }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <label class="sr-only" for="query-editor">Consulta GraphQL</label>
+        <textarea
+          id="query-editor"
+          class="editor"
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          [value]="workspace.query()"
+          (input)="onInput($event)"
+          (keydown.control.enter)="runFromKeyboard($event)"
+          (keydown.meta.enter)="runFromKeyboard($event)"
+        ></textarea>
+
+        <div class="row">
+          <button type="button" class="btn btn-primary" [disabled]="running() || !workspace.query().trim()" (click)="run()">
+            @if (running()) {
+              <span class="spinner" aria-hidden="true"></span> Executando
+            } @else {
+              Executar
+            }
+          </button>
+          <span class="muted small"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost" (click)="clear()">Limpar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-live="polite">
+      <header class="card-head">
+        <h2 class="card-title">Resposta</h2>
+        @if (view(); as v) {
+          <span class="badge" [attr.data-outcome]="v.outcome">{{ v.title }}</span>
+        }
+      </header>
+      <div class="card-body stack">
+        @if (running()) {
+          <p class="muted loading-line"><span class="spinner" aria-hidden="true"></span> Aguardando o {{ serviceName[workspace.subgraph()] }}…</p>
+        } @else {
+          @if (view(); as v) {
+            <dl class="meta">
+              @if (v.httpStatus !== null) {
+                <div><dt>HTTP</dt><dd>{{ v.httpStatus }}</dd></div>
+              }
+              @if (v.durationMs !== null) {
+                <div><dt>no subgrafo</dt><dd>{{ v.durationMs }} ms</dd></div>
+              }
+              <div><dt>total</dt><dd>{{ v.totalMs }} ms</dd></div>
+              @if (v.url) {
+                <div><dt>destino</dt><dd class="mono">POST {{ v.url }}</dd></div>
+              }
+            </dl>
+
+            @if (v.failure) {
+              <div class="callout" data-tone="err"><p>{{ v.failure }}</p></div>
+            }
+
+            @if (v.errors.length) {
+              <div>
+                <h3 class="section-title">errors ({{ v.errors.length }})</h3>
+                <ul class="error-list">
+                  @for (error of v.errors; track $index) {
+                    <li class="error-item">
+                      <p>{{ error.message }}</p>
+                      @if (error.details) {
+                        <p class="error-meta">{{ error.details }}</p>
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
+            @if (v.sdl) {
+              <div>
+                <h3 class="section-title">data._service.sdl</h3>
+                <pre class="code">{{ v.sdl }}</pre>
+              </div>
+            } @else if (v.hasData) {
+              <div>
+                <h3 class="section-title">data</h3>
+                <pre class="code">{{ v.data | json }}</pre>
+              </div>
+            }
+
+            @if (v.raw !== undefined) {
+              <details class="raw">
+                <summary>Corpo completo devolvido pelo subgrafo</summary>
+                <pre class="code">{{ v.raw | json }}</pre>
+              </details>
+            }
+          } @else {
+            <div class="empty">
+              <p>Escolha um exemplo ao lado, ou escreva sua consulta, e clique em Executar.</p>
+              <p class="muted small">A resposta aparece aqui separada em <code>data</code> e <code>errors</code>, com o status HTTP e os tempos.</p>
+            </div>
+          }
+        }
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,32 +1,33 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { CommonModule } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { SERVICE_NAME, STATUS_LABEL } from './schema-utils';
+import { GraphQLService, LOADING } from './services/graphql.service';
+import { HistoryService } from './services/history.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterOutlet],
-  template: `
-    <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <nav class="bg-white dark:bg-gray-800 shadow">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex gap-4">
-          <a routerLink="/schemas" class="px-4 py-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700">
-            Schemas
-          </a>
-          <a routerLink="/query-builder" class="px-4 py-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700">
-            Query Builder
-          </a>
-          <a routerLink="/history" class="px-4 py-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700">
-            Histórico
-          </a>
-        </div>
-      </nav>
-      <main class="max-w-7xl mx-auto px-4 py-8">
-        <router-outlet></router-outlet>
-      </main>
-    </div>
-  `,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  templateUrl: './app.component.html',
 })
 export class AppComponent {
-  title = 'StreamFlix Explorer';
+  private readonly state = toSignal(inject(GraphQLService).introspection$, { initialValue: LOADING });
+  private readonly history = inject(HistoryService);
+
+  readonly serviceName = SERVICE_NAME;
+  readonly statusLabel = STATUS_LABEL;
+  readonly historyCount = computed(() => this.history.entries().length);
+  readonly failure = computed(() => {
+    const state = this.state();
+    return state.state === 'falha' ? state.message : null;
+  });
+  readonly subgraphs = computed(() => {
+    const state = this.state();
+    return state.state === 'pronto' ? state.data.subgraphs : [];
+  });
+
+  portOf(url: string): string {
+    return new URL(url).port;
+  }
 }

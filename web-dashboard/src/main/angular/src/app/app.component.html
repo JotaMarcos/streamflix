@@ -1,0 +1,51 @@
+<div class="shell">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" routerLink="/schemas">
+        <span class="brand-mark" aria-hidden="true">SF</span>
+        <span>
+          <span class="brand-name">StreamFlix Explorer</span>
+          <span class="brand-sub">Laboratório de GraphQL federado</span>
+        </span>
+      </a>
+
+      <ul class="status-strip" aria-label="Situação dos subgrafos">
+        @if (failure(); as message) {
+          <li class="pill" data-status="FALHA" [attr.title]="message"><span class="dot"></span>Backend do dashboard com problema</li>
+        } @else if (subgraphs().length) {
+          @for (sg of subgraphs(); track sg.name) {
+            <li class="pill" [attr.data-status]="sg.status" [attr.title]="sg.message ?? sg.url">
+              <span class="dot"></span>
+              <span class="mono">{{ serviceName[sg.name] }} :{{ portOf(sg.url) }}</span>
+              <span class="pill-label">{{ statusLabel[sg.status] }}</span>
+            </li>
+          }
+        } @else {
+          <li class="pill"><span class="spinner" aria-hidden="true"></span>Consultando os subgrafos</li>
+        }
+      </ul>
+    </div>
+
+    <nav class="tabs" aria-label="Seções">
+      <a routerLink="/schemas" routerLinkActive="is-active" ariaCurrentWhenActive="page">Esquemas</a>
+      <a routerLink="/query-builder" routerLinkActive="is-active" ariaCurrentWhenActive="page">Query Builder</a>
+      <a routerLink="/history" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+        Histórico
+        @if (historyCount()) {
+          <span class="tab-count">{{ historyCount() }}</span>
+        }
+      </a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <router-outlet />
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      StreamFlix, laboratório da apostila "How Netflix Uses Java: 2026 Edition". O navegador fala só com o backend
+      do dashboard, que repassa cada chamada ao subgrafo certo.
+    </div>
+  </footer>
+</div>
