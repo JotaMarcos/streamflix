@@ -51,6 +51,7 @@ cliente ──GraphQL──> gateway federado (Apollo Router :4000)
 | `ratings-api` | Contrato `.proto` compartilhado |
 | `ratings-grpc` | Serviço interno gRPC |
 | `catalog-dgs`, `reviews-dgs` | Subgrafos GraphQL federados (DGS) |
+| `web-dashboard` | Explorador interativo (Angular 18 + Spring Boot): schemas, query builder, histórico |
 | `startup-advisor` | Fluxo agêntico com Spring AI e Ollama |
 | `runtime-lab` | Experimentos de ZGC, virtual threads e concorrência estruturada |
 | `labs/legacy-sb3` | Serviço em Spring Boot 3.5 para o laboratório de migração |
@@ -58,7 +59,8 @@ cliente ──GraphQL──> gateway federado (Apollo Router :4000)
 
 ## Requisitos
 
-JDK 25 (o Gradle baixa automaticamente se faltar), Git, 8 GB de RAM.
+JDK 25 (o Gradle baixa automaticamente se faltar), Node 22.18 ou mais recente com npm (o build compila o frontend
+do `web-dashboard`), Git, 8 GB de RAM.
 Opcionais: Docker, Rover e Apollo Router, Ollama.
 
 ## Como executar
@@ -74,6 +76,7 @@ Opcionais: Docker, Rover e Apollo Router, Ollama.
 **Opção 1: Iniciar tudo em background**
 ```bash
 bash scripts/subir-servicos.sh         # empacota e inicia 3 serviços (sem GraphiQL)
+SPRING_PROFILES_ACTIVE=dev bash scripts/subir-servicos.sh   # o mesmo, com GraphiQL e introspecção
 bash scripts/parar-servicos.sh         # encerra os serviços
 ```
 
@@ -92,6 +95,44 @@ bash scripts/parar-servicos.sh         # encerra os serviços
 Com o perfil `dev`, acesse GraphiQL em:
 - http://localhost:8081/graphiql (catalog-dgs)
 - http://localhost:8082/graphiql (reviews-dgs)
+
+### Web Dashboard (explorador GraphQL)
+
+Interface web para explorar e testar os subgrafos `catalog-dgs` e `reviews-dgs`. O navegador fala só com o
+backend do dashboard (:8083), que repassa cada chamada ao subgrafo escolhido.
+
+| Aba | O que mostra |
+|---|---|
+| Esquemas | A situação de cada subgrafo e os tipos de cada um, lado a lado. `Show` aparece nos dois: cada subgrafo contribui com os próprios campos. O botão "Montar consulta" leva um campo de `Query` para o Query Builder. |
+| Query Builder | Editor com nove exemplos comentados: consulta simples, argumentos, entrada inválida, campo inexistente, limite de profundidade, SDL da federação e `_entities`. A resposta vem separada em `data` e `errors`, com status HTTP, tempo no subgrafo e tempo total. |
+| Histórico | As últimas 50 execuções, guardadas no `localStorage` do navegador, com opção de reabrir no Query Builder. |
+
+A introspecção vem desligada por padrão (`platform-starter`). Para a aba Esquemas funcionar, suba os serviços com
+o perfil `dev`, cada comando num terminal:
+
+```bash
+SPRING_PROFILES_ACTIVE=dev bash scripts/subir-servicos.sh   # subgrafos com introspecção e GraphiQL
+./gradlew :web-dashboard:bootRun                           # backend do dashboard :8083 (atuador :18083)
+cd web-dashboard && npm start                              # frontend :4200 com recarga automática
+```
+
+Acesse http://localhost:4200. O `npm start` usa o `proxy.conf.json`, que encaminha `/api` para o :8083; por isso
+não há CORS. O `bootRun` também roda `npm install` e compila a versão de produção do Angular em
+`web-dashboard/build/angular` (só quando o frontend muda): http://localhost:8083 serve a mesma interface sem o
+terminal do `npm start`, mas não recarrega sozinho.
+
+Testes: `./gradlew :web-dashboard:test` cobre o backend (também roda no `./gradlew build`) e
+`cd web-dashboard && npm test` cobre as regras do frontend (requer Node 22.18 ou mais recente).
+
+Problemas comuns:
+
+- **Esquemas mostra "introspecção desligada"**: os subgrafos subiram sem o perfil `dev`. Encerre-os com
+  `bash scripts/parar-servicos.sh` e suba de novo com `SPRING_PROFILES_ACTIVE=dev`.
+- **"não subiu em 120 s" e `Address already in use` em `logs/`**: instâncias antigas ainda ocupam as portas
+  8081, 8082 ou 9090, e o `.pids` só guarda a última execução. No Windows, `netstat -ano | grep LISTENING | grep :8081`
+  mostra o PID e `taskkill //F //PID <pid>` o encerra.
+- **"O backend do dashboard (porta 8083) não respondeu"**: o `bootRun` não está rodando ou ainda está subindo.
+- **"formato antigo"**: o frontend foi atualizado e o backend não; reinicie o `bootRun`.
 
 ### Gateway federado (opcional)
 
@@ -130,8 +171,12 @@ pelo `.vscode/settings.json` deste projeto); no Linux, em qualquer terminal bash
 | Spring AI 2.0.3 | Linha compatível com o Boot 4.1 |
 | Segurança por padrão | GraphiQL, introspecção e reflexão gRPC desligados; atuador só em 127.0.0.1 |
 | Validação por lista de permissão | Entradas aceitas apenas no formato conhecido (`InputRules`) |
+| Web Dashboard chama os subgrafos pelo próprio backend | O navegador fala só com a própria origem: sem CORS nos subgrafos e sem expor as portas deles |
+| CSP própria no Web Dashboard | A política do starter (`default-src 'none'`) bloquearia o JavaScript da página; a do dashboard libera só `'self'` |
 
 ## Limitações
 
 - O transporte gRPC e HTTP está sem TLS para fins de laboratório; em produção use TLS ou mTLS.
 - O `startup-advisor` produz recomendações de um LLM: revise como código de terceiros.
+- O Web Dashboard não tem autenticação: use-o só na máquina local.
+- Os testes do frontend do Web Dashboard (`npm test`) ficam fora do `./gradlew build` e, portanto, do CI.
