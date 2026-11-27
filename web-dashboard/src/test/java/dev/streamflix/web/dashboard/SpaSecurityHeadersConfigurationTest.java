@@ -31,15 +31,21 @@ class SpaSecurityHeadersConfigurationTest {
         mockMvc.perform(get(path))
                 .andExpect(status().isOk())
                 .andExpect(forwardedUrl("/index.html"))
-                .andExpect(header().string("Content-Security-Policy", SpaSecurityHeadersConfiguration.SPA_POLICY));
+                .andExpect(header().string("Content-Security-Policy", SpaSecurityHeadersConfiguration.SPA_POLICY))
+                .andExpect(header().string("Cross-Origin-Opener-Policy", "same-origin"))
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"))
+                .andExpect(header().string("Cross-Origin-Embedder-Policy", "require-corp"))
+                .andExpect(header().string("Permissions-Policy", "camera=(), geolocation=(), microphone=()"));
     }
 
+    // OWASP XSS Prevention Cheat Sheet: Trusted Types ligado e nada de script ou estilo inline.
     @Test
     void spaPolicyOnlyTrustsTheOwnOrigin() {
         assertThat(SpaSecurityHeadersConfiguration.SPA_POLICY)
                 .contains("default-src 'self'")
                 .contains("object-src 'none'")
                 .contains("frame-ancestors 'none'")
+                .contains("require-trusted-types-for 'script'")
                 .doesNotContain("unsafe-inline")
                 .doesNotContain("unsafe-eval");
     }

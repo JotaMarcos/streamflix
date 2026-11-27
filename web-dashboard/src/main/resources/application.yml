@@ -1,5 +1,7 @@
 server:
   port: 8083
+  # Sem autenticação, o dashboard só atende a própria máquina (OWASP A01:2025). SERVER_ADDRESS=0.0.0.0 abre para a rede.
+  address: 127.0.0.1
   servlet:
     context-path: /
 
